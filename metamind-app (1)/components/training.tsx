@@ -27,18 +27,19 @@ export default function Training() {
   const [epochs, setEpochs] = useState(3)
   const [learningRate, setLearningRate] = useState(0.0001)
   const [description, setDescription] = useState("")
+  const [trainingFile, setTrainingFile] = useState<File | null>(null)
 
   // Fetch training jobs from backend
   const fetchTrainingJobs = async () => {
     try {
-      const res = await fetch("http://localhost:8000/models/list") // replace with /models/training-jobs if separate
+      const res = await fetch("http://localhost:8000/models/list")
       const data = await res.json()
       const mappedJobs = data.map((job: any) => ({
-        id: job.name,
+        id: job.id || job.name,
         name: job.name,
         status: job.status || "pending",
         progress: job.progress || 0,
-        startTime: job.start_time || "Queued",
+        startTime: job.start_time || job.startTime || "Queued",
         duration: job.duration || "-",
         accuracy: job.accuracy || 0,
       }))
@@ -67,25 +68,33 @@ export default function Training() {
     }
   }
 
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      setTrainingFile(e.target.files[0])
+    }
+  }
+
   const handleStartTraining = async () => {
     if (!modelName.trim()) return
 
     try {
+      const formData = new FormData()
+      formData.append("model_name", modelName)
+      formData.append("base_model", baseModel)
+      formData.append("epochs", String(epochs))
+      formData.append("learning_rate", String(learningRate))
+      formData.append("description", description)
+      if (trainingFile) {
+        formData.append("file", trainingFile)
+      }
+
       const res = await fetch("http://localhost:8000/models/train", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model_name: modelName,
-          base_model: baseModel,
-          epochs,
-          learning_rate: learningRate,
-          description,
-        }),
+        body: formData,
       })
       const data = await res.json()
       console.log("Training started:", data)
 
-      // Refresh training jobs list
       fetchTrainingJobs()
     } catch (error) {
       console.error("Error starting training:", error)
@@ -139,11 +148,23 @@ export default function Training() {
 
                   <div className="space-y-2">
                     <Label htmlFor="training-data">Training Data</Label>
-                    <div className="border-2 border-dashed border-border rounded-lg p-8 text-center hover:border-foreground transition-colors cursor-pointer bg-muted/50">
+                    <div
+                      className="border-2 border-dashed border-border rounded-lg p-8 text-center hover:border-foreground transition-colors cursor-pointer bg-muted/50"
+                      onClick={() => document.getElementById("file-input")?.click()}
+                    >
                       <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
-                      <p className="text-sm text-muted-foreground">Click to upload or drag and drop</p>
+                      <p className="text-sm text-muted-foreground">
+                        {trainingFile ? trainingFile.name : "Click to upload or drag and drop"}
+                      </p>
                       <p className="text-xs text-muted-foreground mt-1">JSON, CSV, or TXT files (max 100MB)</p>
                     </div>
+                    <input
+                      id="file-input"
+                      type="file"
+                      accept=".csv,.json,.txt"
+                      className="hidden"
+                      onChange={handleFileSelect}
+                    />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
