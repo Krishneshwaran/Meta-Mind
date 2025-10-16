@@ -6,6 +6,9 @@ import { Textarea } from "@/components/ui/textarea"
 import { Send, Bot, User } from "lucide-react"
 import AppSidebar from "@/components/app-sidebar"
 import { motion } from "framer-motion"
+import ReactMarkdown from "react-markdown"
+import remarkGfm from "remark-gfm"
+import rehypeRaw from "rehype-raw"
 
 interface Message {
   id: string
@@ -24,6 +27,7 @@ export default function ChatInterface() {
     },
   ])
   const [input, setInput] = useState("")
+  const [isLoading, setIsLoading] = useState(false)
 
   const handleSend = async () => {
     if (!input.trim()) return
@@ -37,6 +41,7 @@ export default function ChatInterface() {
 
     setMessages((prev) => [...prev, userMessage])
     setInput("")
+    setIsLoading(true)
 
     try {
       // Call backend API
@@ -44,7 +49,7 @@ export default function ChatInterface() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          user_id: "demo_user", // Replace with actual user ID if you have auth
+          user_id: "demo_user",
           message: input,
         }),
       })
@@ -59,8 +64,10 @@ export default function ChatInterface() {
       }
 
       setMessages((prev) => [...prev, aiMessage])
+      setIsLoading(false)
     } catch (error) {
       console.error("Error sending message:", error)
+      setIsLoading(false)
       const errorMessage: Message = {
         id: (Date.now() + 2).toString(),
         role: "assistant",
@@ -83,7 +90,7 @@ export default function ChatInterface() {
 
         {/* Messages */}
         <div className="flex-1 overflow-y-auto px-6 py-8 space-y-6">
-          {messages.map((message, index) => (
+          {messages.map((message) => (
             <motion.div
               key={message.id}
               initial={{ opacity: 0, y: 10 }}
@@ -91,6 +98,7 @@ export default function ChatInterface() {
               transition={{ duration: 0.3 }}
               className={`flex gap-4 ${message.role === "user" ? "flex-row-reverse" : "flex-row"}`}
             >
+              {/* Avatar */}
               <div
                 className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
                   message.role === "user" ? "bg-foreground" : "bg-muted"
@@ -103,18 +111,79 @@ export default function ChatInterface() {
                 )}
               </div>
 
+              {/* Message bubble */}
               <div className={`max-w-2xl ${message.role === "user" ? "text-right" : "text-left"}`}>
                 <div
                   className={`inline-block px-4 py-3 rounded-2xl ${
                     message.role === "user" ? "bg-foreground text-background" : "bg-muted text-foreground"
                   }`}
                 >
-                  <p className="text-sm leading-relaxed">{message.content}</p>
+                  {message.role === "assistant" ? (
+                    <div className="text-sm leading-relaxed">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        rehypePlugins={[rehypeRaw]}
+                        components={{
+                          p: ({ node, ...props }) => <p className="mb-2" {...props} />,
+                          code: ({ node, inline, className, children, ...props }) => (
+                            <code
+                              className={`bg-gray-100 px-1 py-0.5 rounded text-sm ${
+                                inline ? "inline" : "block"
+                              }`}
+                              {...props}
+                            >
+                              {children}
+                            </code>
+                          ),
+                          a: ({ node, ...props }) => (
+                            <a className="text-blue-500 underline" {...props} />
+                          ),
+                        }}
+                      >
+                        {message.content}
+                      </ReactMarkdown>
+                    </div>
+                  ) : (
+                    <p className="text-sm leading-relaxed">{message.content}</p>
+                  )}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1 px-2">{message.timestamp.toLocaleTimeString()}</p>
+                <p className="text-xs text-muted-foreground mt-1 px-2">
+                  {message.timestamp.toLocaleTimeString("en-US", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                  })}
+                </p>
               </div>
             </motion.div>
           ))}
+
+          {/* Loading indicator */}
+          {isLoading && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
+              className="flex gap-4"
+            >
+              <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 bg-muted">
+                <Bot className="w-5 h-5 text-foreground" />
+              </div>
+
+              <div className="max-w-2xl text-left">
+                <div className="inline-block px-4 py-3 rounded-2xl bg-muted text-foreground">
+                  <div className="flex items-center gap-2">
+                    <div className="flex space-x-1">
+                      <div className="w-2 h-2 bg-foreground rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+                      <div className="w-2 h-2 bg-foreground rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+                      <div className="w-2 h-2 bg-foreground rounded-full animate-bounce"></div>
+                    </div>
+                    <span className="text-sm">MetaMind is thinking...</span>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
         </div>
 
         {/* Input */}
