@@ -17,6 +17,8 @@ interface Message {
   timestamp: Date
   modelUsed?: string
   feedback?: "positive" | "negative" | null
+  image_url?: string
+  type?: string
 }
 
 interface Model {
@@ -40,7 +42,7 @@ export default function ChatInterface() {
   const [input, setInput] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [models, setModels] = useState<Model[]>([])
-  const [activeModel, setActiveModel] = useState<string>("llama3-8b-8192")
+  const [activeModel, setActiveModel] = useState<string>("llama-3.3-70b-versatile")
   const [showModelSelector, setShowModelSelector] = useState(false)
 
   // Fetch available models
@@ -238,6 +240,8 @@ export default function ChatInterface() {
         content: content,
         timestamp: new Date(),
         modelUsed: data.model_used || activeModel,
+        image_url: data.image_url,
+        type: data.type,
       }
 
       setMessages((prev) => [...prev, aiMessage])
@@ -364,6 +368,18 @@ export default function ChatInterface() {
                 >
                   {message.role === "assistant" ? (
                     <div className="text-sm leading-relaxed">
+                      {/* Display image if available */}
+                      {message.image_url && (
+                        <div className="mb-4">
+                          <img
+                            src={`http://localhost:8000${message.image_url}`}
+                            alt="Generated Image"
+                            className="max-w-full h-auto rounded-lg shadow-lg"
+                            style={{ maxHeight: "512px" }}
+                          />
+                        </div>
+                      )}
+                      
                       <ReactMarkdown
                         remarkPlugins={[remarkGfm]}
                         rehypePlugins={[rehypeRaw]}
@@ -379,6 +395,12 @@ export default function ChatInterface() {
                           ),
                           a: ({ node, ...props }) => (
                             <a className="text-blue-500 underline" {...props} />
+                          ),
+                          img: ({ node, ...props }) => (
+                            <img
+                              className="max-w-full h-auto rounded-lg"
+                              {...props}
+                            />
                           ),
                         }}
                       >

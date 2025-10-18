@@ -27,16 +27,26 @@ export default function ModelZoo() {
     try {
       const res = await fetch("http://localhost:8000/models/list")
       const data = await res.json()
-      // Map backend data to frontend Model interface
-      const mappedModels = data.map((model: any, index: number) => ({
-        id: model.name, // assuming name is unique
-        name: model.name,
-        version: model.version,
-        performance: model.score,
-        description: model.adapter_path || "No description available",
-        isActive: model.active || false,
-      }))
-      setModels(mappedModels)
+      // Combine base models and trained models into a single array
+      const allModels = [
+        ...(data.base_models || []).map((model: any) => ({
+          id: model.id,
+          name: model.name,
+          version: "base",
+          performance: 85, // Default performance for base models
+          description: model.description,
+          isActive: model.id === data.active_model,
+        })),
+        ...(data.trained_models || []).map((model: any) => ({
+          id: model.id,
+          name: model.name,
+          version: "fine-tuned",
+          performance: model.accuracy || 90,
+          description: model.description || "Fine-tuned model",
+          isActive: model.id === data.active_model,
+        }))
+      ]
+      setModels(allModels)
       setLoading(false)
     } catch (error) {
       console.error("Error fetching models:", error)

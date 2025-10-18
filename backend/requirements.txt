@@ -1,0 +1,23 @@
+
+fastapi
+uvicorn
+pydantic
+python-dotenv
+pymongo
+groq
+python-multipart
+requests
+google-generativeai>=0.8.0
+google-genai
+
+# GPU Training Dependencies
+torch>=2.0.0
+transformers>=4.30.0
+accelerate>=0.20.0
+datasets>=2.12.0
+peft>=0.4.0
+bitsandbytes>=0.41.0
+
+# Monitoring and utilities
+psutil>=5.9.0
+nvidia-ml-py3>=7.352.0
