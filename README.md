@@ -546,7 +546,7 @@ Meta-Mind/
 │   ├── requirements.txt               # Python dependencies
 │   └── .env                           # Environment configuration
 │
-├── metamind-app (1)/                  # Next.js frontend application
+├── frontend/                  # Next.js frontend application
 │   ├── app/                           # Next.js App Router pages
 │   │   ├── layout.tsx                 # Root layout with providers
 │   │   ├── page.tsx                   # Landing page
@@ -741,7 +741,7 @@ services:
       - mongodb
 
   frontend:
-    build: ./metamind-app (1)
+    build: ./frontend
     ports:
       - "3000:3000"
 
@@ -764,7 +764,7 @@ volumes:
 npm i -g vercel
 
 # Deploy frontend
-cd metamind-app (1)
+cd frontend
 vercel --prod
 ```
 
@@ -1315,7 +1315,7 @@ Clge/
 │   ├── uploads/                      # Training data uploads
 │   └── requirements.txt              # Python dependencies
 │
-├── metamind-app (1)/                 # Next.js frontend
+├── frontend/                 # Next.js frontend
 │   ├── app/                          # Next.js App Router
 │   │   ├── layout.tsx                # Root layout
 │   │   ├── page.tsx                  # Landing page

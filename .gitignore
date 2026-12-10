@@ -3,3 +3,18 @@ models/
 env/
 uploads/
 
+
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Node
+node_modules/
+.next/
+
+# Secrets
+.env
+.env.local
